@@ -1,0 +1,169 @@
+import java.io.*;
+import javax.swing.*;
+import javax.swing.table.*;
+import java.awt.event.*;
+
+public class Javajava3 extends JFrame {
+    private JTable table;
+    private DefaultTableModel model;
+    private JTextField txtID, txtFirst, txtMiddle, txtLast;
+    private JComboBox<String> cmbCourse, cmbStatus;
+
+    public Javajava3() {
+        setTitle("Student Information System");
+        setDefaultCloseOperation(EXIT_ON_CLOSE);
+        setSize(650, 430);
+        setLocationRelativeTo(null);
+        setLayout(null);
+
+        JLabel[] labels = {
+            new JLabel("Student ID"), new JLabel("First Name"),
+            new JLabel("Middle Name"), new JLabel("Last Name"),
+            new JLabel("Course"), new JLabel("Enrollment Status")
+        };
+
+        int y = 10;
+        for (int i = 0; i < labels.length; i++) {
+            labels[i].setBounds(20, y, 120, 25);
+            add(labels[i]);
+            y += 30;
+        }
+
+        txtID = new JTextField(); txtFirst = new JTextField(); txtMiddle = new JTextField(); txtLast = new JTextField();
+        cmbCourse = new JComboBox<>(new String[]{"COMPUTER ENGINEERING", "COMPUTER SCIENCE", "ENTREPRENEUR"});
+        cmbStatus = new JComboBox<>(new String[]{"ENROLLED", "NOT ENROLLED"});
+
+        JComponent[] fields = { txtID, txtFirst, txtMiddle, txtLast, cmbCourse, cmbStatus };
+
+        y = 10;
+        for (JComponent comp : fields) {
+            comp.setBounds(140, y, 150, 25);
+            add(comp);
+            y += 30;
+        }
+
+        JButton btnAdd = new JButton("Add");
+        JButton btnUpdate = new JButton("Update");
+        JButton btnDelete = new JButton("Delete");
+        JButton btnClear = new JButton("Clear");
+        JButton btnQuit = new JButton("Quit");
+
+        btnAdd.setBounds(320, 10, 90, 25);
+        btnUpdate.setBounds(320, 40, 90, 25);
+        btnDelete.setBounds(320, 70, 90, 25);
+        btnClear.setBounds(420, 10, 90, 25);
+        btnQuit.setBounds(420, 40, 90, 25);
+
+        add(btnAdd); add(btnUpdate); add(btnDelete); add(btnClear); add(btnQuit);
+
+        model = new DefaultTableModel(new String[]{"ID", "First", "Middle", "Last", "Course", "Status"}, 0);
+        table = new JTable(model);
+        JScrollPane scroll = new JScrollPane(table);
+        scroll.setBounds(20, 210, 590, 170);
+        add(scroll);
+
+        loadFile();
+///////////////////////
+        btnAdd.addActionListener(e -> {
+            if (!isValidID()) return;
+            model.addRow(new String[]{
+                txtID.getText().toUpperCase(),
+                txtFirst.getText().toUpperCase(),
+                txtMiddle.getText().toUpperCase(),
+                txtLast.getText().toUpperCase(),
+                cmbCourse.getSelectedItem().toString(),
+                cmbStatus.getSelectedItem().toString()
+            });
+            saveFile();
+            clearFields();
+        });
+
+        btnUpdate.addActionListener(e -> {
+            int row = table.getSelectedRow();
+            if (row == -1 || !isValidID()) return;
+
+            model.setValueAt(txtID.getText().toUpperCase(), row, 0);
+            model.setValueAt(txtFirst.getText().toUpperCase(), row, 1);
+            model.setValueAt(txtMiddle.getText().toUpperCase(), row, 2);
+            model.setValueAt(txtLast.getText().toUpperCase(), row, 3);
+            model.setValueAt(cmbCourse.getSelectedItem().toString(), row, 4);
+            model.setValueAt(cmbStatus.getSelectedItem().toString(), row, 5);
+            saveFile();
+        });
+
+        btnDelete.addActionListener(e -> {
+            int row = table.getSelectedRow();
+            if (row != -1) {
+                model.removeRow(row);
+                saveFile();
+                clearFields();
+            }
+        });
+
+        btnClear.addActionListener(e -> clearFields());
+
+        btnQuit.addActionListener(e -> {
+            int confirm = JOptionPane.showConfirmDialog(this, "Quit program?", "Exit", JOptionPane.YES_NO_OPTION);
+            if (confirm == JOptionPane.YES_OPTION) System.exit(0);
+        });
+
+        table.getSelectionModel().addListSelectionListener(e -> {
+            int row = table.getSelectedRow();
+            if (row != -1) {
+                txtID.setText(model.getValueAt(row, 0).toString());
+                txtFirst.setText(model.getValueAt(row, 1).toString());
+                txtMiddle.setText(model.getValueAt(row, 2).toString());
+                txtLast.setText(model.getValueAt(row, 3).toString());
+                cmbCourse.setSelectedItem(model.getValueAt(row, 4).toString());
+                cmbStatus.setSelectedItem(model.getValueAt(row, 5).toString());
+            }
+        });
+    }
+
+    private boolean isValidID() {
+        String id = txtID.getText().trim();
+        if (!id.matches("\\d{6}")) {
+            JOptionPane.showMessageDialog(this, "Student ID must be exactly 6 digits.", "Invalid ID", JOptionPane.WARNING_MESSAGE);
+            txtID.requestFocus();
+            return false;
+        }
+        return true;
+    }
+
+    private void clearFields() {
+        txtID.setText(""); txtFirst.setText(""); txtMiddle.setText("");
+        txtLast.setText("");
+        cmbCourse.setSelectedIndex(0);
+        cmbStatus.setSelectedIndex(0);
+        txtID.requestFocus();
+    }
+
+    private void saveFile() {
+        try (BufferedWriter bw = new BufferedWriter(new FileWriter("student_db.txt"))) {
+            for (int i = 0; i < model.getRowCount(); i++) {
+                for (int j = 0; j < model.getColumnCount(); j++) {
+                    bw.write(model.getValueAt(i, j).toString());
+                    if (j < model.getColumnCount() - 1) bw.write(",");
+                }
+                bw.newLine();
+            }
+        } catch (IOException e) {
+            JOptionPane.showMessageDialog(this, "Error saving file.");
+        }
+    }
+
+    private void loadFile() {
+        try (BufferedReader br = new BufferedReader(new FileReader("student_db.txt"))) {
+            String line;
+            while ((line = br.readLine()) != null) {
+                model.addRow(line.split(","));
+            }
+        } catch (IOException e) {
+//////////
+        }
+    }
+
+    public static void main(String[] args) {
+        SwingUtilities.invokeLater(() -> new Javajava3().setVisible(true));
+    }
+}
